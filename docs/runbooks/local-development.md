@@ -3,7 +3,8 @@
 ## Required tools
 
 The Phase 0 baseline pins Node.js `24.19.0`, pnpm `11.x` through Corepack, and
-Go `1.27.3`. `make prereqs` installs nvm through Homebrew and the selected Node
+Go `1.27.4`. `make prereqs` uses an existing MacPorts nvm installation or installs
+nvm through Homebrew, then installs the selected Node
 release under `.tools/nvm`; JavaScript-related Make targets use that copy and
 the repository `.nvmrc`, independent of the Node.js version on your PATH.
 Docker Engine with the Compose plugin is needed for
@@ -14,6 +15,9 @@ architecture/version-matrix work package; do not infer them from this runbook.
 Run `make prereqs` followed by `make doctor`. The doctor exits non-zero if a
 required local prerequisite is unavailable; it does not claim success for
 optional tools it cannot verify.
+
+Use `make PYTHON=python3.14 python-tools-install` to select a Python interpreter
+when recreating the isolated tooling environment after a system Python change.
 
 ## Prerequisites and routine checks
 
@@ -27,6 +31,13 @@ version pins, run `make update-dependencies`, then run the complete test suite.
 
 Run `make update-go-dependencies go-tools-update` to update only Go dependencies
 and tools. Run `make go-tools-install` to install the updated tools.
+
+Run `make update-golang-version` to pin the latest stable Go release across all
+modules, the workspace, and the Docker builder image, including its immutable
+digest. Use `make update-golang-version GO_VERSION=1.27.4` to select an explicit
+release. Then run `make update-go-dependencies pre-commit-update` to update module
+dependencies, rebuild repository tools with the selected Go release, regenerate
+code, and run pre-commit, vulnerability, and license checks.
 
 `make format` writes formatting changes. `make format-check` is the non-mutating
 check used by CI. `make test` runs TypeScript unit tests and `go test ./...`.

@@ -15,14 +15,12 @@ if [[ ! "${node_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-if ! command -v brew >/dev/null 2>&1; then
-  echo "Homebrew nvm is unavailable; run make nvm-install" >&2
-  exit 1
+nvm_script="/opt/local/share/nvm/nvm.sh"
+if [[ ! -s "$nvm_script" ]] && command -v brew >/dev/null 2>&1; then
+  nvm_script="$(brew --prefix nvm 2>/dev/null)/nvm.sh"
 fi
-
-nvm_script="$(brew --prefix nvm 2>/dev/null)/nvm.sh"
 if [[ ! -s "${nvm_script}" ]]; then
-  echo "Homebrew nvm is unavailable; run make nvm-install" >&2
+  echo "nvm is unavailable; run make nvm-install" >&2
   exit 1
 fi
 
@@ -39,4 +37,5 @@ if [[ "${installed_version}" == "N/A" ]]; then
   nvm install "${node_version}"
 fi
 
-nvm exec --silent "${node_version}" "$@"
+nvm use --silent "${node_version}" >/dev/null
+exec "$@"

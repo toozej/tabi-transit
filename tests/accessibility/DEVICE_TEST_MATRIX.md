@@ -38,6 +38,6 @@ OEM behavior remains a physical-device gate.
 
 | Target              | Runtime             | Launch command                    | Evidence focus                               |
 | ------------------- | ------------------- | --------------------------------- | -------------------------------------------- |
-| Motorola Razr 2024  | Android 16 / API 36 | `make android-motorola-razr-2024` | Foldable layout, compact posture, TalkBack   |
+| Motorola Edge 2025  | Android 16 / API 36 | `make android-motorola-edge-2025` | Tall viewport, max text, TalkBack            |
 | Google Pixel 10 Pro | Android 16 / API 36 | `make android-pixel-10-pro`       | Current platform UI, TalkBack, reduce motion |
 | Sony Xperia 1 II    | Android 12 / API 31 | `make android-sony-xperia-1-ii`   | Tall viewport, minimum supported behavior    |

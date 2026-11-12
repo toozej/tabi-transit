@@ -58,7 +58,8 @@ install_tools() {
 		local stamp="${TOOLS_BIN}/.stamps/${name}"
 		local stamp_value="${package}@${version} ${go_version}${dependency:+ ${dependency}}"
 		if [[ -x "${TOOLS_BIN}/${name}" && -f "${stamp}" \
-			&& "$(cat "${stamp}")" == "${stamp_value}" ]]; then
+			&& "$(cat "${stamp}")" == "${stamp_value}" \
+			&& "$(go version -m "${TOOLS_BIN}/${name}" | awk 'NR == 1 { print $2 }')" == "${go_version}" ]]; then
 			echo "Skipping ${name} (${package}@${version} built with ${go_version})"
 			continue
 		fi
@@ -82,11 +83,12 @@ write_manifest_entry() {
 	printf '\n'
 }
 
-update_tools() {
+update_tools() (
 	local name package module version dependency latest updated=false
-	local temp
-	temp="$(mktemp)"
-	trap 'rm -f "${temp:-}"' EXIT
+	local temp temporary_dir
+	temporary_dir="$(mktemp -d)"
+	temp="${temporary_dir}/manifest.tsv"
+	trap 'rm -rf "${temporary_dir}"' EXIT
 
 	while IFS=$'\t' read -r name package module version dependency || [[ -n "${name}" ]]; do
 		if [[ -z "${name}" || "${name}" == \#* ]]; then
@@ -120,11 +122,10 @@ update_tools() {
 	done <"${MANIFEST}"
 
 	mv "${temp}" "${MANIFEST}"
-	trap - EXIT
 	if [[ "${updated}" != true ]]; then
 		echo "Pinned Go tools are already current"
 	fi
-}
+)
 
 case "${1:-}" in
 install)

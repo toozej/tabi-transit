@@ -20,10 +20,13 @@ check_command 'Go' go
 check_command 'Docker' docker
 check_command 'Git' git
 
-if command -v brew >/dev/null 2>&1 && [ -f "${node_version_file}" ]; then
+nvm_script="/opt/local/share/nvm/nvm.sh"
+if [ ! -s "$nvm_script" ] && command -v brew >/dev/null 2>&1; then
   nvm_script="$(brew --prefix nvm 2>/dev/null)/nvm.sh"
+fi
+if [ -f "${node_version_file}" ]; then
   if [ ! -s "${nvm_script}" ]; then
-    printf 'missing: Homebrew nvm; run make nvm-install\n' >&2
+    printf 'missing: nvm; run make nvm-install\n' >&2
     failures=$((failures + 1))
   else
   export NVM_DIR="${root}/.tools/nvm"
@@ -35,10 +38,11 @@ if command -v brew >/dev/null 2>&1 && [ -f "${node_version_file}" ]; then
   printf 'ok: nvm %s\n' "$(nvm --version)"
 
   if [ "$(nvm version "${requested_node_version}")" != 'N/A' ]; then
-    node_version="$(nvm exec --silent "${requested_node_version}" node --version)"
+    nvm use --silent "${requested_node_version}" >/dev/null
+    node_version="$(node --version)"
     printf 'ok: Node.js version %s via repository nvm\n' "${node_version}"
-    if nvm exec --silent "${requested_node_version}" corepack pnpm --version >/dev/null 2>&1; then
-      printf 'ok: pnpm %s via repository nvm\n' "$(nvm exec --silent "${requested_node_version}" corepack pnpm --version)"
+    if corepack pnpm --version >/dev/null 2>&1; then
+      printf 'ok: pnpm %s via repository nvm\n' "$(corepack pnpm --version)"
     else
       printf 'missing: pnpm via Corepack for Node.js %s; run make prereqs with network access\n' "${requested_node_version}" >&2
       failures=$((failures + 1))
@@ -49,7 +53,7 @@ if command -v brew >/dev/null 2>&1 && [ -f "${node_version_file}" ]; then
   fi
   fi
 else
-  printf 'missing: Homebrew nvm; run make nvm-install\n' >&2
+  printf 'missing: repository .nvmrc\n' >&2
   failures=$((failures + 1))
 fi
 

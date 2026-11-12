@@ -116,8 +116,8 @@ make android-simulators
 Build, boot, and launch the Expo development app on a specific device with:
 
 ```sh
-make android # Default: Motorola Razr 2024 / Android 16
-make android-motorola-razr-2024
+make android # Default: Motorola Edge 2025 / Android 16
+make android-motorola-edge-2025
 make android-pixel-10-pro
 make android-sony-xperia-1-ii
 ```
@@ -133,18 +133,17 @@ make stop-simulators # Stop both platforms
 
 The manifest in `android-emulators.json` models these targets:
 
-| Target              | System image        | Display profile                       |
-| ------------------- | ------------------- | ------------------------------------- |
-| Motorola Razr 2024  | Android 16 / API 36 | 1080 × 2640 at 413 dpi, foldable base |
-| Google Pixel 10 Pro | Android 16 / API 36 | 1280 × 2856 at 495 dpi                |
-| Sony Xperia 1 II    | Android 12 / API 31 | 1644 × 3840 at 643 dpi                |
+| Target              | System image        | Display profile        |
+| ------------------- | ------------------- | ---------------------- |
+| Motorola Edge 2025  | Android 16 / API 36 | 1220 × 2712 at 446 dpi |
+| Google Pixel 10 Pro | Android 16 / API 36 | 1280 × 2856 at 495 dpi |
+| Sony Xperia 1 II    | Android 12 / API 31 | 1644 × 3840 at 643 dpi |
 
 These are AVD compatibility profiles, not OEM firmware emulators. Google APIs
-images do not reproduce Motorola Hello UX, Sony software, physical camera and
-radio behavior, or the Razr cover display. The Razr target uses Android
-Studio's foldable base profile when available and otherwise uses a Pixel Pro
-base with the Razr main-display dimensions. Validate OEM behavior on physical
-devices before release.
+images do not reproduce Motorola Hello UX, Sony software, or physical camera and
+radio behavior. The Edge target uses a Pixel phone base with the
+[Motorola Edge 2025 display specifications](https://en-us.support.motorola.com/app/answers/detail/a_id/186716)
+of 1220 × 2712 at 446 ppi. Validate OEM behavior on physical devices before release.
 
 The setup follows Android's documentation for
 [Android Studio installation](https://developer.android.com/studio/install),

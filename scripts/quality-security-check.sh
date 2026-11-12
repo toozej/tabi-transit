@@ -36,7 +36,10 @@ for path in "${scan_paths[@]}"; do
         ;;
     esac
     scan_files+=("$file")
-  done < <(find "$repo_root/$path" -type f -print0)
+  done < <(find "$repo_root/$path" -type d \( \
+    -name node_modules -o -name Pods -o -name .gradle -o -name .expo -o \
+    -name .cache -o -name dist -o -name build -o -name coverage \
+    \) -prune -o -type f -print0)
 done
 
 scan_for() {

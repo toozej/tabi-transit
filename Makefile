@@ -16,13 +16,16 @@ TOOLS_BIN := $(TOOLS_DIR)/bin
 NVM_DIR := $(TOOLS_DIR)/nvm
 NODE_RUN := $(CURDIR)/scripts/with-node.sh
 PYTHON_TOOLS_VENV := $(TOOLS_DIR)/python
+PYTHON ?= python3
 GO_TOOLS := $(CURDIR)/scripts/manage-go-tools.sh
 GO_TOOL_MANIFEST ?= $(CURDIR)/tools/go-tools.tsv
 BINARY_TOOLS := $(CURDIR)/scripts/manage-binary-tools.sh
 BINARY_TOOL_MANIFEST ?= $(CURDIR)/tools/binary-tools.tsv
 PYTHON_TOOL_REQUIREMENTS := $(CURDIR)/tools/requirements.txt
+# Leave empty to resolve the latest stable release in update-golang-version.
+GO_VERSION ?=
 # A Go directive can omit its patch component, but toolchain names cannot.
-GO_TOOLCHAIN := $(shell awk '$$1 == "go" { count = split($$2, version, "."); printf "go%s%s\n", $$2, count == 2 ? ".0" : ""; exit }' go.mod)
+GO_TOOLCHAIN := $(shell awk '$$1 == "go" { count = split($$2, version, "."); printf "go%s%s\n", $$2, (count == 2 ? ".0" : ""); exit }' go.mod)
 # Use the character code for "#" because an unescaped # starts a Make comment.
 GO_TOOL_NAMES := $(shell if test -f "$(GO_TOOL_MANIFEST)"; then awk -F '\t' 'NF && substr($$1, 1, 1) != sprintf("%c", 35) { print $$1 }' "$(GO_TOOL_MANIFEST)"; fi)
 GO_TOOL_INSTALL_TARGETS := $(addsuffix -install,$(GO_TOOL_NAMES))
@@ -31,8 +34,9 @@ BINARY_TOOL_INSTALL_TARGETS := $(addsuffix -install,$(BINARY_TOOL_NAMES))
 # Do not allow an inherited PATH or GOTOOLCHAIN to bypass the repository's
 # pinned binaries or declared Go version. +auto permits an explicit module
 # requirement for a newer Go release.
-override export PATH := $(TOOLS_BIN):$(PYTHON_TOOLS_VENV)/bin:$(PATH)
-override export GOTOOLCHAIN := $(GO_TOOLCHAIN)+auto
+override PATH := $(TOOLS_BIN):$(PYTHON_TOOLS_VENV)/bin:$(PATH)
+override GOTOOLCHAIN := $(GO_TOOLCHAIN)+auto
+export PATH GOTOOLCHAIN PYTHON
 export PRE_COMMIT_HOME := $(CURDIR)/.cache/pre-commit
 # OpenGrep uses Semgrep-compatible variable names. Keep its log and settings
 # in the repository cache instead of creating user-home artifacts.
@@ -40,7 +44,7 @@ export SEMGREP_LOG_FILE := $(CURDIR)/.cache/opengrep/semgrep.log
 export SEMGREP_SETTINGS_FILE := $(CURDIR)/.cache/opengrep/settings.yml
 export XDG_CACHE_HOME := $(CURDIR)/.cache
 
-.PHONY: all clean help prereqs prereqs-web prereqs-mobile prereqs-ios-simulators prereqs-android-simulators bootstrap bootstrap-ios-simulators format format-check lint typecheck test test-unit test-js test-web test-web-preview test-go test-integration test-db-migrations test-e2e test-race test-load test-history-benchmark test-vehicle-payload-benchmark test-trimet-live generate generate-check db-up db-migrate dev-api dev-mobile dev-web ios-simulators ios-iphone-13-mini ios-iphone-air android android-simulators android-motorola-razr-2024 android-pixel-10-pro android-sony-xperia-1-ii stop-ios-simulators stop-android-simulators stop-simulators dev-poller build doctor nvm-install nvm-update node-check update-dependencies tools-install go-tools-install binary-tools-install binary-tools-update python-tools-install pre-commit-tools-install pre-commit-install-no-prereqs pre-commit-run pre-commit-run-no-generate pre-commit-update pre-commit licenses
+.PHONY: all clean help prereqs prereqs-web prereqs-mobile prereqs-ios-simulators prereqs-android-simulators bootstrap bootstrap-ios-simulators format format-check lint typecheck test test-unit test-js test-web test-web-preview test-go test-integration test-db-migrations test-e2e test-race test-load test-history-benchmark test-vehicle-payload-benchmark test-trimet-live generate generate-check db-up db-migrate dev-api dev-mobile dev-web ios-simulators ios-iphone-13-mini ios-iphone-air android android-simulators android-motorola-edge-2025 android-pixel-10-pro android-sony-xperia-1-ii stop-ios-simulators stop-android-simulators stop-simulators dev-poller build doctor nvm-install nvm-update node-check update-dependencies tools-install go-tools-install binary-tools-install binary-tools-update python-tools-install pre-commit-tools-install pre-commit-install-no-prereqs pre-commit-run pre-commit-run-no-generate pre-commit-update pre-commit licenses
 .PHONY: $(GO_TOOL_INSTALL_TARGETS) $(BINARY_TOOL_INSTALL_TARGETS)
 
 all: pre-commit-run build ## Run repository checks and build all applications
@@ -55,12 +59,15 @@ prereqs: tools-install prereqs-mobile ## Install pinned dependencies, tools, and
 	@$(MAKE) prereqs-ios-simulators
 	@$(MAKE) prereqs-android-simulators
 
-nvm-install: ## Install nvm through Homebrew for repository Node.js tooling
-	@command -v brew >/dev/null 2>&1 || { echo 'Homebrew is required to install nvm.' >&2; exit 1; }
-	@if ! brew list --versions nvm >/dev/null 2>&1; then \
+nvm-install: ## Use installed MacPorts nvm or install it through Homebrew for repository Node.js tooling
+	@if test -s /opt/local/share/nvm/nvm.sh; then \
+		mkdir -p "$(NVM_DIR)"; exit 0; \
+	fi; \
+	command -v brew >/dev/null 2>&1 || { echo 'Homebrew is required to install nvm.' >&2; exit 1; }; \
+	if ! brew list --versions nvm >/dev/null 2>&1; then \
 		brew install nvm; \
-	fi
-	@nvm_script="$$(brew --prefix nvm)/nvm.sh"; test -s "$$nvm_script" || { echo "Homebrew nvm script is unavailable: $$nvm_script" >&2; exit 1; }
+	fi; \
+	nvm_script="$$(brew --prefix nvm)/nvm.sh"; test -s "$$nvm_script" || { echo "Homebrew nvm script is unavailable: $$nvm_script" >&2; exit 1; }
 	@mkdir -p "$(NVM_DIR)"
 
 nvm-update: ## Update nvm through Homebrew and retain its repository-local Node data
@@ -72,7 +79,10 @@ nvm-update: ## Update nvm through Homebrew and retain its repository-local Node 
 node-check: nvm-install ## Check that nvm selects a supported Node.js runtime
 	@$(NODE_RUN) bash -c 'command -v corepack >/dev/null 2>&1 || { echo "Corepack is required by the Node.js version in .nvmrc." >&2; exit 1; }; node_version="$$(node --version)"; node_without_prefix="$${node_version#v}"; node_major="$${node_without_prefix%%.*}"; node_minor_and_patch="$${node_without_prefix#*.}"; node_minor="$${node_minor_and_patch%%.*}"; if [ "$$node_major" -eq 24 ] && [ "$$node_minor" -ge 19 ]; then :; else echo "Unsupported Node.js version $$node_version; require >=24.19.0 and <25 (see .nvmrc)." >&2; exit 1; fi'
 
-.PHONY: update-go-dependencies go-tools-update
+.PHONY: update-golang-version update-go-dependencies go-tools-update
+
+update-golang-version: ## Update Go module/workspace pins and the Docker builder (GO_VERSION defaults to latest stable)
+	@scripts/update_golang_version.sh "$(GO_VERSION)"
 
 update-dependencies: node-check ## Update JavaScript, Go, Python, binary-tool, and pre-commit pins
 	@$(MAKE) nvm-update
@@ -93,9 +103,9 @@ update-dependencies: node-check ## Update JavaScript, Go, Python, binary-tool, a
 	@$(MAKE) generate
 
 update-go-dependencies: ## Update and tidy dependencies in all Go modules
-	@GOWORK=off go get -u ./...
+	@GOWORK=off go get -t -u ./...
 	@GOWORK=off go mod tidy
-	@cd spikes/transit-data && GOWORK=off go get -u ./... && GOWORK=off go mod tidy
+	@cd spikes/transit-data && GOWORK=off go get -t -u ./... && GOWORK=off go mod tidy
 	@go work sync
 
 go-tools-update: ## Update Go tool versions in tools/go-tools.tsv
@@ -153,7 +163,9 @@ test-web-preview: node-check ## Build the web app and start a local immutable-as
 	@$(NODE_RUN) corepack pnpm --dir apps/web preview:smoke
 
 test-go: ## Run Go unit tests
+	@tests/quality/go_version_update_test.sh
 	@GOCACHE=$(GO_CACHE_DIR) go test ./...
+	@cd spikes/transit-data && GOCACHE=$(GO_CACHE_DIR) go test ./...
 
 test-unit: test-js test-go ## Run JavaScript, mobile, and Go unit tests
 
@@ -202,11 +214,11 @@ generate: node-check sqlc-install ## Generate OpenAPI client and sqlc code
 	@sqlc generate -f db/sqlc.yaml
 
 generate-check: ## Verify generated API and persistence code is current
-	@before=$$(mktemp); after=$$(mktemp); trap 'rm -f "$$before" "$$after"' EXIT; \
-	git diff -- packages/api-client/src/generated internal/persistence/sqlcgen > "$$before"; \
+	@set -eu; temporary=$$(mktemp -d); trap 'rm -rf "$$temporary"' EXIT; \
+	git diff -- packages/api-client/src/generated internal/persistence/sqlcgen > "$$temporary/before"; \
 	$(MAKE) generate; \
-	git diff -- packages/api-client/src/generated internal/persistence/sqlcgen > "$$after"; \
-	diff -u "$$before" "$$after"
+	git diff -- packages/api-client/src/generated internal/persistence/sqlcgen > "$$temporary/after"; \
+	diff -u "$$temporary/before" "$$temporary/after"
 
 db-up: ## Start the local PostgreSQL/PostGIS database container
 	@test -f deployment/compose.yaml || { echo 'Compose topology missing: deployment/compose.yaml (WP-13)'; exit 1; }
@@ -240,11 +252,11 @@ ios-iphone-air: prereqs-ios-simulators ## Install iOS prerequisites, then build 
 android-simulators: prereqs-android-simulators ## Install Android prerequisites and create the configured Android 12 and 16 emulators
 	@$(NODE_RUN) corepack pnpm --dir apps/mobile android:simulators
 
-android: prereqs-android-simulators ## Install Android prerequisites, then build and run mobile on the default Motorola Razr 2024 profile
+android: prereqs-android-simulators ## Install Android prerequisites, then build and run mobile on the default Motorola Edge 2025 profile
 	@$(NODE_RUN) corepack pnpm --dir apps/mobile android
 
-android-motorola-razr-2024: prereqs-android-simulators ## Install Android prerequisites, then build and run mobile on Motorola Razr 2024 with Android 16
-	@$(NODE_RUN) corepack pnpm --dir apps/mobile android:motorola-razr-2024
+android-motorola-edge-2025: prereqs-android-simulators ## Install Android prerequisites, then build and run mobile on Motorola Edge 2025 with Android 16
+	@$(NODE_RUN) corepack pnpm --dir apps/mobile android:motorola-edge-2025
 
 android-pixel-10-pro: prereqs-android-simulators ## Install Android prerequisites, then build and run mobile on Pixel 10 Pro with Android 16
 	@$(NODE_RUN) corepack pnpm --dir apps/mobile android:pixel-10-pro
@@ -302,10 +314,11 @@ binary-tools-update: ## Update binary tool versions in tools/binary-tools.tsv
 
 python-tools-install: ## Install pinned Python-based repository tools into .tools/python
 	@mkdir -p "$(TOOLS_DIR)" "$(dir $(SEMGREP_LOG_FILE))"
-	@if test ! -x "$(PYTHON_TOOLS_VENV)/bin/pre-commit" || \
+	@set -e; if test ! -x "$(PYTHON_TOOLS_VENV)/bin/python" || \
+		test ! -x "$(PYTHON_TOOLS_VENV)/bin/pre-commit" || \
 		test ! -f "$(PYTHON_TOOLS_VENV)/.requirements.txt" || \
 		! cmp -s "$(PYTHON_TOOL_REQUIREMENTS)" "$(PYTHON_TOOLS_VENV)/.requirements.txt"; then \
-		python3 -m venv "$(PYTHON_TOOLS_VENV)"; \
+		$(PYTHON) -m venv --clear "$(PYTHON_TOOLS_VENV)"; \
 		"$(PYTHON_TOOLS_VENV)/bin/python" -m pip install --disable-pip-version-check --requirement "$(PYTHON_TOOL_REQUIREMENTS)"; \
 		cp "$(PYTHON_TOOL_REQUIREMENTS)" "$(PYTHON_TOOLS_VENV)/.requirements.txt"; \
 	else \

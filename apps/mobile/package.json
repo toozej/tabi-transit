@@ -5,10 +5,10 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start --dev-client",
-    "android": "node ./scripts/android-emulator.mjs run motorola-razr-2024-android-16",
+    "android": "node ./scripts/android-emulator.mjs run motorola-edge-2025-android-16",
     "android:prereqs": "node ./scripts/android-emulator.mjs prereqs",
     "android:simulators": "node ./scripts/android-emulator.mjs ensure-all",
-    "android:motorola-razr-2024": "node ./scripts/android-emulator.mjs run motorola-razr-2024-android-16",
+    "android:motorola-edge-2025": "node ./scripts/android-emulator.mjs run motorola-edge-2025-android-16",
     "android:pixel-10-pro": "node ./scripts/android-emulator.mjs run pixel-10-pro-android-16",
     "android:sony-xperia-1-ii": "node ./scripts/android-emulator.mjs run sony-xperia-1-ii-android-12",
     "ios": "expo run:ios",

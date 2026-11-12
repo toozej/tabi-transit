@@ -5,7 +5,7 @@ import "testing"
 func TestIsSupportedGoVersion(t *testing.T) {
 	t.Parallel()
 
-	if !IsSupportedGoVersion("go1.27.3") {
+	if !IsSupportedGoVersion("go1.27.4") {
 		t.Fatal("expected Go 1.27 patch release to be supported")
 	}
 	if IsSupportedGoVersion("go1.26.7") {

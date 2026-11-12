@@ -16,7 +16,7 @@ if ((${#packages[@]} == 0)); then
   exit 1
 fi
 
-python3 -m venv "$temporary_dir/venv"
+"${PYTHON:-python3}" -m venv "$temporary_dir/venv"
 "$temporary_dir/venv/bin/python" -m pip install \
   --disable-pip-version-check \
   --upgrade \
