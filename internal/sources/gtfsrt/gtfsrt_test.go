@@ -78,9 +78,13 @@ func TestParseTripUpdatesAndAlerts(t *testing.T) {
 			Trip:           &gtfs.TripDescriptor{TripId: str("trip-1"), RouteId: str("20"), StartDate: str("20260722")},
 			StopTimeUpdate: []*gtfs.TripUpdate_StopTimeUpdate{{StopSequence: proto.Uint32(1), StopId: str("stop-1"), Arrival: &gtfs.TripUpdate_StopTimeEvent{Delay: proto.Int32(90)}}},
 		}},
+		{Id: str("legacy-alert"), Alert: &gtfs.Alert{
+			//lint:ignore SA1019 Check feeds that only supply active_period.
+			ActivePeriod: []*gtfs.TimeRange{{End: u64(uint64(now.Unix()))}}, //nolint:staticcheck // Legacy feed fixture.
+		}},
 		{Id: str("alert-entity"), Alert: &gtfs.Alert{
-			HeaderText:   &gtfs.TranslatedString{Translation: []*gtfs.TranslatedString_Translation{{Text: str("Fixture alert")}}},
-			ActivePeriod: []*gtfs.TimeRange{{Start: u64(uint64(now.Add(-time.Minute).Unix())), End: u64(uint64(now.Add(time.Hour).Unix()))}},
+			HeaderText:          &gtfs.TranslatedString{Translation: []*gtfs.TranslatedString_Translation{{Text: str("Fixture alert")}}},
+			CommunicationPeriod: []*gtfs.TimeRange{{Start: u64(uint64(now.Add(-time.Minute).Unix())), End: u64(uint64(now.Add(time.Hour).Unix()))}},
 		}},
 	}}
 	raw, err := proto.Marshal(message)
@@ -98,7 +102,10 @@ func TestParseTripUpdatesAndAlerts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(alerts) != 1 || alerts[0].Header != "Fixture alert" || alerts[0].ActiveUntil == nil {
+	if len(alerts) != 2 || alerts[0].ActiveUntil == nil || !alerts[0].ActiveUntil.Equal(now) {
+		t.Fatalf("legacy alert: %#v", alerts)
+	}
+	if alerts[1].Header != "Fixture alert" || alerts[1].ActiveUntil == nil || !alerts[1].ActiveUntil.Equal(now.Add(time.Hour)) {
 		t.Fatalf("alerts: %#v", alerts)
 	}
 }

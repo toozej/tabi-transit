@@ -208,7 +208,12 @@ func ParseAlerts(raw []byte, now time.Time, maxAge, futureSkew time.Duration) ([
 		if len(alert.Header) > 4096 || len(alert.Description) > 16384 || len(alert.URL) > 2048 {
 			return nil, fmt.Errorf("%w: alert text too long", ErrMalformed)
 		}
-		for _, period := range entity.Alert.ActivePeriod {
+		periods := entity.Alert.GetCommunicationPeriod()
+		if len(periods) == 0 {
+			//lint:ignore SA1019 Older feeds use active_period to specify when to show alerts.
+			periods = entity.Alert.GetActivePeriod() //nolint:staticcheck // Support legacy feeds.
+		}
+		for _, period := range periods {
 			// Alert active windows are allowed to extend into the future; the feed
 			// header remains the freshness authority for the current projection.
 			from, until := epochAnyPtr(period.Start), epochAnyPtr(period.End)

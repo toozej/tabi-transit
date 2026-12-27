@@ -3,7 +3,7 @@
 ## Required tools
 
 The Phase 0 baseline pins Node.js `24.19.0`, pnpm `11.x` through Corepack, and
-Go `1.27.4`. `make prereqs` uses an existing MacPorts nvm installation or installs
+Go `1.27.5`. `make prereqs` uses an existing MacPorts nvm installation or installs
 nvm through Homebrew, then installs the selected Node
 release under `.tools/nvm`; JavaScript-related Make targets use that copy and
 the repository `.nvmrc`, independent of the Node.js version on your PATH.
@@ -34,7 +34,7 @@ and tools. Run `make go-tools-install` to install the updated tools.
 
 Run `make update-golang-version` to pin the latest stable Go release across all
 modules, the workspace, and the Docker builder image, including its immutable
-digest. Use `make update-golang-version GO_VERSION=1.27.4` to select an explicit
+digest. Use `make update-golang-version GO_VERSION=1.27.5` to select an explicit
 release. Then run `make update-go-dependencies pre-commit-update` to update module
 dependencies, rebuild repository tools with the selected Go release, regenerate
 code, and run pre-commit, vulnerability, and license checks.
