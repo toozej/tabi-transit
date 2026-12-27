@@ -3,7 +3,7 @@ module github.com/toozej/tabi-transit
 go 1.27.4
 
 require (
-	github.com/MobilityData/gtfs-realtime-bindings/golang/gtfs v1.0.0
+	github.com/MobilityData/gtfs-realtime-bindings/golang/gtfs v1.1.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/jackc/pgx/v5 v5.13.0
 	google.golang.org/protobuf v1.36.12

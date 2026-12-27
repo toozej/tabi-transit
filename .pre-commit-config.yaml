@@ -88,12 +88,12 @@ repos:
         args: [-race]
 
   - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: v0.11.0
+    rev: v0.12.0
     hooks:
       - id: shellcheck
 
   - repo: https://github.com/hadolint/hadolint
-    rev: v2.15.1
+    rev: v2.16.1
     hooks:
       - id: hadolint-docker
         args:
@@ -110,7 +110,7 @@ repos:
         files: "(^|/)Dockerfile$"
 
   - repo: https://github.com/checkmake/checkmake/
-    rev: v0.3.0
+    rev: v0.3.2
     hooks:
       - id: checkmake
         files: "(^|/)Makefile$"
